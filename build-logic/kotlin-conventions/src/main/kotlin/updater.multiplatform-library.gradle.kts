@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
 plugins {
     id("updater.multiplatform")
 }
@@ -10,7 +8,6 @@ kotlin {
     iosSimulatorArm64()
     macosArm64()
 
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         browser()
     }

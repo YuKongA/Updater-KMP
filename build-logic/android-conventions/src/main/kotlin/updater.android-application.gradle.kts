@@ -13,7 +13,11 @@ val gitVersionCode = getGitVersionCode()
 
 android {
     namespace = ProjectConfig.PACKAGE_NAME
-    compileSdk = ProjectConfig.Android.COMPILE_SDK
+    compileSdk {
+        version = release(ProjectConfig.Android.COMPILE_SDK) {
+            minorApiLevel = ProjectConfig.Android.COMPILE_SDK_MINOR
+        }
+    }
     buildToolsVersion = ProjectConfig.Android.BUILD_TOOLS_VERSION
     defaultConfig {
         applicationId = ProjectConfig.PACKAGE_NAME

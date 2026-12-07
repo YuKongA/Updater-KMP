@@ -1,4 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import top.yukonga.updater.buildlogic.ProjectConfig
 
 plugins {
@@ -7,7 +6,6 @@ plugins {
 }
 
 kotlin {
-    @OptIn(ExperimentalWasmDsl::class)
     wasmJs {
         outputModuleName = ProjectConfig.APP_NAME
         browser {
@@ -23,7 +21,7 @@ kotlin {
             implementation(project(":shared"))
         }
         wasmJsMain.dependencies {
-            implementation(devNpm("terser-webpack-plugin", libs.versions.terser.webpack.plugin.get()))
+            npmDev("terser-webpack-plugin", libs.versions.terser.webpack.plugin)
         }
     }
 }

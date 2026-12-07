@@ -31,9 +31,7 @@ import platform.crypto.md5
 import platform.crypto.sha1
 import platform.httpClientPlatform
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Clock
-import kotlin.time.ExperimentalTime
 
 class LoginServiceImpl(
     private val credentials: CredentialsStorage,
@@ -60,7 +58,6 @@ class LoginServiceImpl(
         }
     }
 
-    @OptIn(ExperimentalTime::class)
     override suspend fun login(
         account: String,
         password: String,
@@ -164,7 +161,6 @@ class LoginServiceImpl(
         return LoginResult.Success(loginInfo)
     }
 
-    @OptIn(ExperimentalTime::class)
     override suspend fun sendTicket(flag: Int): Boolean = withContext(Dispatchers.Default) {
         val apiPath = if (flag == 4) "/identity/auth/sendPhoneTicket" else "/identity/auth/sendEmailTicket"
         val params = parameters {
@@ -186,7 +182,6 @@ class LoginServiceImpl(
         }
     }
 
-    @OptIn(ExperimentalTime::class)
     private suspend fun verifyTwoFactorTicket(flag: Int, ticket: String): Int {
         val apiPath = if (flag == 4) "/identity/auth/verifyPhone" else "/identity/auth/verifyEmail"
         val apiUrl = "$ACCOUNT_URL$apiPath"
@@ -257,7 +252,6 @@ class LoginServiceImpl(
         }
     }
 
-    @OptIn(ExperimentalEncodingApi::class)
     private fun xiaomiClientSign(nonce: String, ssecurity: String): String {
         val digest = sha1("nonce=$nonce&$ssecurity".encodeToByteArray())
         return Base64.Default.encode(digest)

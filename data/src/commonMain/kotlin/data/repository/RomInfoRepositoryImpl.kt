@@ -22,8 +22,7 @@ import platform.miuiDecrypt
 import platform.miuiEncrypt
 import utils.isWeb
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
-import kotlin.uuid.ExperimentalUuidApi
+import kotlin.time.Clock
 import kotlin.uuid.Uuid
 
 class RomInfoRepositoryImpl(
@@ -72,7 +71,6 @@ class RomInfoRepositoryImpl(
         }.toString()
     }
 
-    @OptIn(ExperimentalEncodingApi::class)
     override suspend fun getRecoveryRomInfo(
         branch: String,
         codeNameExt: String,
@@ -144,7 +142,6 @@ class RomInfoRepositoryImpl(
         }
     }
 
-    @OptIn(ExperimentalEncodingApi::class, ExperimentalUuidApi::class)
     override suspend fun getXmsVerInfo(
         codeNameExt: String,
         regionCode: String,
@@ -212,7 +209,7 @@ class RomInfoRepositoryImpl(
             append("q", encryptedText)
             append("s", port)
             append("t", serviceToken)
-            append("ts", kotlin.time.Clock.System.now().toEpochMilliseconds().toString())
+            append("ts", Clock.System.now().toEpochMilliseconds().toString())
         }
 
         val getXmsVerUrl = if (accountType != "CN") INTL_GETXMSVER_URL else CN_GETXMSVER_URL

@@ -2,9 +2,7 @@ package platform
 
 import misc.KeyStoreUtils
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
-@OptIn(ExperimentalEncodingApi::class)
 actual suspend fun ownEncrypt(string: String): Pair<String, String> {
     val cipher = KeyStoreUtils.getEncryptionCipher()
     val encrypted = cipher.doFinal(string.toByteArray())
@@ -12,7 +10,6 @@ actual suspend fun ownEncrypt(string: String): Pair<String, String> {
     return Pair(Base64.encode(encrypted), Base64.encode(iv))
 }
 
-@OptIn(ExperimentalEncodingApi::class)
 actual suspend fun ownDecrypt(encryptedText: String, encodedIv: String): String {
     val encrypted = Base64.decode(encryptedText)
     val iv = Base64.decode(encodedIv)

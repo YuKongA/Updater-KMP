@@ -3,7 +3,6 @@ package webfont
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.js.ExperimentalWasmJsInterop
 
 @OptIn(ExperimentalWasmJsInterop::class)
@@ -95,7 +94,6 @@ internal suspend fun fetchTextOrNull(url: String): String? = suspendCancellableC
     )
 }
 
-@OptIn(ExperimentalEncodingApi::class)
 internal suspend fun fetchBytesOrNull(url: String): ByteArray? = suspendCancellableCoroutine { cont ->
     fetchBytesAsBase64Js(
         url,

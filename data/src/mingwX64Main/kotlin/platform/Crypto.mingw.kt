@@ -13,12 +13,11 @@ import platform.windows.CryptUnprotectData
 import platform.windows.DATA_BLOB
 import platform.windows.LocalFree
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 // DPAPI binds the ciphertext to the current Windows user; there is no key to manage.
 actual suspend fun generateKey() = Unit
 
-@OptIn(ExperimentalForeignApi::class, ExperimentalEncodingApi::class)
+@OptIn(ExperimentalForeignApi::class)
 actual suspend fun ownEncrypt(string: String): Pair<String, String> = memScoped {
     val input = string.encodeToByteArray()
     if (input.isEmpty()) return@memScoped Pair("", "")
@@ -37,7 +36,7 @@ actual suspend fun ownEncrypt(string: String): Pair<String, String> = memScoped 
     }
 }
 
-@OptIn(ExperimentalForeignApi::class, ExperimentalEncodingApi::class)
+@OptIn(ExperimentalForeignApi::class)
 actual suspend fun ownDecrypt(encryptedText: String, encodedIv: String): String = memScoped {
     val input = Base64.decode(encryptedText)
     if (input.isEmpty()) return@memScoped ""

@@ -1,12 +1,17 @@
+// Copyright 2026, compose-miuix-ui contributors
+// SPDX-License-Identifier: Apache-2.0
+
 package webfont
 
 import androidx.compose.runtime.InternalComposeApi
 import androidx.compose.ui.text.UnresolvedSymbolsRegistry
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Font
 import androidx.compose.ui.text.platform.WebUnresolvedSymbolsRegistry
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -56,10 +61,10 @@ class OnDemandWebFontManager(
                 val family = createVariableFontFamily(
                     url = "misans-latin",
                     bytes = bytes,
-                    style = androidx.compose.ui.text.font.FontStyle.Normal,
+                    style = FontStyle.Normal,
                 )
                 if (family != null) {
-                    runCatching { resolver.preload(family) }
+                    preloadFont(family, "misans_latin.woff2")
                     onLatinFamilyLoaded?.invoke(family)
                     WebUnresolvedSymbolsRegistry.onNewFontInstalled()
                 }
@@ -104,7 +109,7 @@ class OnDemandWebFontManager(
                         downloadedUrls.add(decl.url)
                         val family = createVariableFontFamily(decl.url, bytes, decl.style)
                         if (family != null) {
-                            runCatching { resolver.preload(family) }
+                            preloadFont(family, decl.url)
                             WebUnresolvedSymbolsRegistry.onNewFontInstalled()
                         } else {
                             failedUrls.add(decl.url)
@@ -115,6 +120,16 @@ class OnDemandWebFontManager(
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun preloadFont(family: FontFamily, source: String) {
+        try {
+            resolver.preload(family)
+        } catch (exception: CancellationException) {
+            throw exception
+        } catch (exception: IllegalStateException) {
+            consoleWarn("[webfont] Failed to preload $source: ${exception.message}")
         }
     }
 
@@ -154,7 +169,7 @@ private val miSansFullWeights = listOf(
 private fun createVariableFontFamily(
     url: String,
     bytes: ByteArray,
-    style: androidx.compose.ui.text.font.FontStyle,
+    style: FontStyle,
 ): FontFamily? = runCatching {
     val fonts = miSansFullWeights.map { (fw, wght) ->
         Font(

@@ -2,7 +2,6 @@ package platform
 
 import platform.crypto.AesCbc
 import kotlin.io.encoding.Base64
-import kotlin.io.encoding.ExperimentalEncodingApi
 
 // AES-CBC with a Keychain-held key; only ciphertext + IV land in NSUserDefaults,
 // so clearing them on logout invalidates stored credentials.
@@ -15,7 +14,6 @@ actual suspend fun generateKey() {
     }
 }
 
-@OptIn(ExperimentalEncodingApi::class)
 actual suspend fun ownEncrypt(string: String): Pair<String, String> {
     val key = KeychainKeyStore.load() ?: return Pair("", "")
     val iv = KeychainKeyStore.randomBytes(IV_SIZE)
@@ -23,7 +21,6 @@ actual suspend fun ownEncrypt(string: String): Pair<String, String> {
     return Pair(Base64.encode(encrypted), Base64.encode(iv))
 }
 
-@OptIn(ExperimentalEncodingApi::class)
 actual suspend fun ownDecrypt(encryptedText: String, encodedIv: String): String {
     val key = KeychainKeyStore.load() ?: return ""
     val decrypted = AesCbc.decrypt(key, Base64.decode(encodedIv), Base64.decode(encryptedText))
