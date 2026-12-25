@@ -38,17 +38,13 @@ import top.yukonga.miuix.kmp.basic.Checkbox
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassTextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Blocklist
-import top.yukonga.miuix.kmp.icon.symbol.RemoveContact
-import top.yukonga.miuix.kmp.icon.symbol.Rename
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import ui.components.AppSymbols
+import ui.components.GlassDialogTextButton
+import ui.components.LocalPageBackdrop
 import updater.app.shared.generated.resources.Res
 import updater.app.shared.generated.resources.account
 import updater.app.shared.generated.resources.cancel
@@ -101,37 +97,19 @@ fun LoginDialog(
     loginState: LoginState,
     accountState: TextFieldState,
     passwordState: TextFieldState,
+    ticketState: TextFieldState,
     global: Boolean,
     savePassword: Boolean,
     showTicketInput: Boolean,
     availableTwoFactorOptions: List<Int>,
     isVerifying: Boolean,
-    ticketState: TextFieldState,
     isVerificationRequested: Boolean,
     isLoggingIn: Boolean,
-    onShowDialog: () -> Unit,
     onEvent: (LoginEvent) -> Unit,
-    backdrop: Backdrop,
 ) {
     val focusManager = LocalFocusManager.current
+    val backdrop = LocalPageBackdrop.current
     val isLoggedIn = loginState is LoginState.LoggedIn
-    val icon = when (loginState) {
-        is LoginState.LoggedIn -> MiuixIcons.Symbol.Blocklist.toImageVector()
-        else -> MiuixIcons.Symbol.RemoveContact.toImageVector()
-    }
-
-    IconButton(
-        onClick = {
-            focusManager.clearFocus()
-            onShowDialog()
-        },
-    ) {
-        Icon(
-            imageVector = icon,
-            tint = MiuixTheme.colorScheme.onSurface,
-            contentDescription = stringResource(Res.string.login),
-        )
-    }
 
     GlassDialog(
         show = show && !isLoggedIn,
@@ -146,203 +124,176 @@ fun LoginDialog(
                     .heightIn(max = 320.dp)
                     .verticalScroll(rememberScrollState()),
             ) {
-                        GlassTextField(
-                            state = accountState,
-                            label = stringResource(Res.string.account),
-                            modifier = Modifier.fillMaxWidth(),
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                            onKeyboardAction = KeyboardActionHandler {
-                                focusManager.moveFocus(FocusDirection.Down)
-                            },
-                        )
-
-                        var passwordVisibility by rememberSaveable { mutableStateOf(false) }
-                        val passwordMask = remember {
-                            OutputTransformation {
-                                val count = length
-                                var index = 0
-                                while (index < count) {
-                                    replace(index, index + 1, "•")
-                                    index++
-                                }
-                            }
-                        }
-                        GlassTextField(
-                            state = passwordState,
-                            label = stringResource(Res.string.password),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 16.dp),
-                            lineLimits = TextFieldLineLimits.SingleLine,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Password,
-                                imeAction = ImeAction.Done,
-                            ),
-                            onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
-                            outputTransformation = if (passwordVisibility) null else passwordMask,
-                            trailingIcon = {
-                                IconButton(
-                                    modifier = Modifier.padding(end = 6.dp),
-                                    onClick = { passwordVisibility = !passwordVisibility },
-                                    content = {
-                                        Icon(
-                                            imageVector = MiuixIcons.Symbol.Rename.toImageVector(),
-                                            tint = if (passwordVisibility) {
-                                                MiuixTheme.colorScheme.primary
-                                            } else {
-                                                MiuixTheme.colorScheme.onSecondaryContainer
-                                            },
-                                            contentDescription = null,
-                                        )
-                                    },
-                                )
-                            },
-                        )
-
-                        AnimatedVisibility(visible = showTicketInput) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 16.dp),
-                            ) {
-                                AnimatedVisibility(
-                                    visible = availableTwoFactorOptions.isNotEmpty() &&
-                                            !isVerificationRequested,
-                                ) {
-                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        if (availableTwoFactorOptions.contains(4)) {
-                                            GlassDialogButton(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                role = GlassDialogButtonRole.Primary,
-                                                onClick = { onEvent(LoginEvent.SelectTwoFactorMethod(4)) },
-                                            ) {
-                                                Text(
-                                                    text = stringResource(Res.string.send_phone_code),
-                                                    style = MiuixTheme.textStyles.button,
-                                                )
-                                            }
-                                        }
-                                        if (availableTwoFactorOptions.contains(8)) {
-                                            GlassDialogButton(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                role = GlassDialogButtonRole.Primary,
-                                                onClick = { onEvent(LoginEvent.SelectTwoFactorMethod(8)) },
-                                            ) {
-                                                Text(
-                                                    text = stringResource(Res.string.send_email_code),
-                                                    style = MiuixTheme.textStyles.button,
-                                                )
-                                            }
-                                        }
-                                        GlassDialogButton(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            role = GlassDialogButtonRole.Normal,
-                                            onClick = { onEvent(LoginEvent.CancelTicket) },
-                                        ) {
-                                            Text(
-                                                text = stringResource(Res.string.cancel),
-                                                style = MiuixTheme.textStyles.button,
-                                            )
-                                        }
-                                    }
-                                }
-
-                                AnimatedVisibility(visible = isVerificationRequested) {
-                                    Column {
-                                        GlassTextField(
-                                            state = ticketState,
-                                            label = stringResource(Res.string.verification_code),
-                                            modifier = Modifier.fillMaxWidth(),
-                                            lineLimits = TextFieldLineLimits.SingleLine,
-                                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                                            onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
-                                        )
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(top = 16.dp),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        ) {
-                                            GlassDialogButton(
-                                                modifier = Modifier.weight(1f),
-                                                enabled = !isVerifying && ticketState.text.isNotBlank(),
-                                                role = GlassDialogButtonRole.Primary,
-                                                onClick = { onEvent(LoginEvent.SubmitTwoFactor) },
-                                            ) {
-                                                Text(
-                                                    text = if (isVerifying) {
-                                                        stringResource(Res.string.verifying)
-                                                    } else {
-                                                        stringResource(Res.string.submit)
-                                                    },
-                                                    style = MiuixTheme.textStyles.button,
-                                                )
-                                            }
-                                            GlassDialogButton(
-                                                modifier = Modifier.weight(1f),
-                                                role = GlassDialogButtonRole.Normal,
-                                                onClick = { onEvent(LoginEvent.CancelTicket) },
-                                            ) {
-                                                Text(
-                                                    text = stringResource(Res.string.cancel),
-                                                    style = MiuixTheme.textStyles.button,
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        AnimatedVisibility(visible = !showTicketInput) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                LoginToggleOption(
-                                    title = stringResource(Res.string.global),
-                                    checked = global,
-                                    onCheckedChange = { onEvent(LoginEvent.GlobalChanged(it)) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                LoginToggleOption(
-                                    title = stringResource(Res.string.save_password),
-                                    checked = savePassword,
-                                    onCheckedChange = { onEvent(LoginEvent.SavePasswordChanged(it)) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                        }
-            }
-
-            Spacer(Modifier.height(12.dp))
-            AnimatedVisibility(visible = !showTicketInput) {
-                Row(
+                GlassTextField(
+                    state = accountState,
+                    label = stringResource(Res.string.account),
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    GlassDialogButton(
-                        modifier = Modifier.weight(1f),
-                        enabled = !isLoggingIn,
-                        role = GlassDialogButtonRole.Primary,
-                        onClick = { onEvent(LoginEvent.LoginClicked) },
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                    onKeyboardAction = KeyboardActionHandler {
+                        focusManager.moveFocus(FocusDirection.Down)
+                    },
+                )
+
+                var passwordVisibility by rememberSaveable { mutableStateOf(false) }
+                val passwordMask = remember {
+                    OutputTransformation {
+                        val count = length
+                        var index = 0
+                        while (index < count) {
+                            replace(index, index + 1, "•")
+                            index++
+                        }
+                    }
+                }
+                GlassTextField(
+                    state = passwordState,
+                    label = stringResource(Res.string.password),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp),
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
+                    outputTransformation = if (passwordVisibility) null else passwordMask,
+                    trailingIcon = {
+                        IconButton(
+                            modifier = Modifier.padding(end = 6.dp),
+                            onClick = { passwordVisibility = !passwordVisibility },
+                            content = {
+                                Icon(
+                                    imageVector = AppSymbols.Rename,
+                                    tint = if (passwordVisibility) {
+                                        MiuixTheme.colorScheme.primary
+                                    } else {
+                                        MiuixTheme.colorScheme.onSecondaryContainer
+                                    },
+                                    contentDescription = null,
+                                )
+                            },
+                        )
+                    },
+                )
+
+                AnimatedVisibility(visible = showTicketInput) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 16.dp),
                     ) {
-                        Text(
-                            text = stringResource(Res.string.login),
-                            style = MiuixTheme.textStyles.button,
+                        AnimatedVisibility(
+                            visible = availableTwoFactorOptions.isNotEmpty() && !isVerificationRequested,
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (availableTwoFactorOptions.contains(4)) {
+                                    GlassDialogTextButton(
+                                        text = stringResource(Res.string.send_phone_code),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        role = GlassDialogButtonRole.Primary,
+                                        onClick = { onEvent(LoginEvent.SelectTwoFactorMethod(4)) },
+                                    )
+                                }
+                                if (availableTwoFactorOptions.contains(8)) {
+                                    GlassDialogTextButton(
+                                        text = stringResource(Res.string.send_email_code),
+                                        modifier = Modifier.fillMaxWidth(),
+                                        role = GlassDialogButtonRole.Primary,
+                                        onClick = { onEvent(LoginEvent.SelectTwoFactorMethod(8)) },
+                                    )
+                                }
+                                GlassDialogTextButton(
+                                    text = stringResource(Res.string.cancel),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    role = GlassDialogButtonRole.Normal,
+                                    onClick = { onEvent(LoginEvent.CancelTicket) },
+                                )
+                            }
+                        }
+
+                        AnimatedVisibility(visible = isVerificationRequested) {
+                            Column {
+                                GlassTextField(
+                                    state = ticketState,
+                                    label = stringResource(Res.string.verification_code),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    lineLimits = TextFieldLineLimits.SingleLine,
+                                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                                    onKeyboardAction = KeyboardActionHandler { focusManager.clearFocus() },
+                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 16.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    GlassDialogTextButton(
+                                        text = if (isVerifying) {
+                                            stringResource(Res.string.verifying)
+                                        } else {
+                                            stringResource(Res.string.submit)
+                                        },
+                                        modifier = Modifier.weight(1f),
+                                        enabled = !isVerifying && ticketState.text.isNotBlank(),
+                                        role = GlassDialogButtonRole.Primary,
+                                        onClick = { onEvent(LoginEvent.SubmitTwoFactor) },
+                                    )
+                                    GlassDialogTextButton(
+                                        text = stringResource(Res.string.cancel),
+                                        modifier = Modifier.weight(1f),
+                                        role = GlassDialogButtonRole.Normal,
+                                        onClick = { onEvent(LoginEvent.CancelTicket) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(visible = !showTicketInput) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        LoginToggleOption(
+                            title = stringResource(Res.string.global),
+                            checked = global,
+                            onCheckedChange = { onEvent(LoginEvent.GlobalChanged(it)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                        LoginToggleOption(
+                            title = stringResource(Res.string.save_password),
+                            checked = savePassword,
+                            onCheckedChange = { onEvent(LoginEvent.SavePasswordChanged(it)) },
+                            modifier = Modifier.weight(1f),
                         )
                     }
-                    GlassDialogButton(
-                        modifier = Modifier.weight(1f),
-                        role = GlassDialogButtonRole.Normal,
-                        onClick = { onEvent(LoginEvent.DismissDialog) },
+                }
+            }
+
+            AnimatedVisibility(visible = !showTicketInput) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
+                        GlassDialogTextButton(
+                            text = stringResource(Res.string.login),
+                            modifier = Modifier.weight(1f),
+                            enabled = !isLoggingIn,
+                            role = GlassDialogButtonRole.Primary,
+                            onClick = { onEvent(LoginEvent.LoginClicked) },
+                        )
+                        GlassDialogTextButton(
                             text = stringResource(Res.string.cancel),
-                            style = MiuixTheme.textStyles.button,
+                            modifier = Modifier.weight(1f),
+                            role = GlassDialogButtonRole.Normal,
+                            onClick = { onEvent(LoginEvent.DismissDialog) },
                         )
                     }
                 }
@@ -361,26 +312,18 @@ fun LoginDialog(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GlassDialogButton(
+            GlassDialogTextButton(
+                text = stringResource(Res.string.logout),
                 modifier = Modifier.weight(1f),
                 role = GlassDialogButtonRole.Destructive,
                 onClick = { onEvent(LoginEvent.LogoutClicked) },
-            ) {
-                Text(
-                    text = stringResource(Res.string.logout),
-                    style = MiuixTheme.textStyles.button,
-                )
-            }
-            GlassDialogButton(
+            )
+            GlassDialogTextButton(
+                text = stringResource(Res.string.cancel),
                 modifier = Modifier.weight(1f),
                 role = GlassDialogButtonRole.Normal,
                 onClick = { onEvent(LoginEvent.DismissDialog) },
-            ) {
-                Text(
-                    text = stringResource(Res.string.cancel),
-                    style = MiuixTheme.textStyles.button,
-                )
-            }
+            )
         }
     }
 }

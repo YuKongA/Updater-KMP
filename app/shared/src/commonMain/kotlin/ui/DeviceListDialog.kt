@@ -20,13 +20,13 @@ import data.DeviceListSource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import ui.components.GlassDialogTextButton
+import ui.components.LocalPageBackdrop
 import updater.app.shared.generated.resources.Res
 import updater.app.shared.generated.resources.cancel
 import updater.app.shared.generated.resources.device_list_embedded
@@ -50,7 +50,6 @@ fun DeviceListDialog(
     onSourceChange: (DeviceListSource) -> Unit,
     onRefresh: () -> Unit,
     onDismissRequest: () -> Unit,
-    backdrop: Backdrop,
 ) {
     val updateButtonText = when (updateState) {
         DeviceListUpdateState.Idle -> stringResource(Res.string.device_list_update_now)
@@ -63,7 +62,7 @@ fun DeviceListDialog(
 
     GlassDialog(
         show = show,
-        backdrop = backdrop,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(Res.string.device_list_settings),
         onDismissRequest = onDismissRequest,
     ) {
@@ -83,8 +82,9 @@ fun DeviceListDialog(
                     ),
                     selectedIndex = if (isRemote) 0 else 1,
                     title = stringResource(Res.string.device_list_source),
-                    backdrop = backdrop,
-                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    // Inside GlassDialog, avoid sampling the page backdrop through the dialog and scrim.
+                    backdrop = null,
+                    insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 )
                 AnimatedVisibility(
                     visible = isRemote,
@@ -95,13 +95,14 @@ fun DeviceListDialog(
                         title = stringResource(Res.string.device_list_version),
                         endActions = {
                             Text(
-                                text = version,
+                                text = version.ifEmpty { "-" },
+                                modifier = Modifier.padding(end = 8.dp),
                                 fontSize = MiuixTheme.textStyles.body2.fontSize,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantActions,
                                 textAlign = TextAlign.End,
                             )
                         },
-                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     )
                 }
             }
@@ -112,30 +113,22 @@ fun DeviceListDialog(
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Spacer(Modifier.height(12.dp))
-                    GlassDialogButton(
+                    GlassDialogTextButton(
+                        text = updateButtonText,
                         modifier = Modifier.fillMaxWidth(),
                         enabled = updateState == DeviceListUpdateState.Idle,
                         role = GlassDialogButtonRole.Primary,
                         onClick = onRefresh,
-                    ) {
-                        Text(
-                            text = updateButtonText,
-                            style = MiuixTheme.textStyles.button,
-                        )
-                    }
+                    )
                 }
             }
             Spacer(Modifier.height(12.dp))
-            GlassDialogButton(
+            GlassDialogTextButton(
+                text = stringResource(Res.string.cancel),
                 modifier = Modifier.fillMaxWidth(),
                 role = GlassDialogButtonRole.Normal,
                 onClick = onDismissRequest,
-            ) {
-                Text(
-                    text = stringResource(Res.string.cancel),
-                    style = MiuixTheme.textStyles.button,
-                )
-            }
+            )
         }
     }
 }

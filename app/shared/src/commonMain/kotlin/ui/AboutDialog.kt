@@ -23,12 +23,12 @@ import misc.VersionInfo
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDialog
-import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import ui.components.GlassDialogTextButton
+import ui.components.LocalPageBackdrop
 import updater.app.shared.generated.resources.Res
 import updater.app.shared.generated.resources.about
 import updater.app.shared.generated.resources.app_name
@@ -39,20 +39,15 @@ import updater.app.shared.generated.resources.opensource_info
 import updater.app.shared.generated.resources.view_source
 
 @Composable
-fun AboutDialog(
-    show: Boolean,
-    onShow: () -> Unit,
-    onDismissRequest: () -> Unit,
-    backdrop: Backdrop,
+fun AboutIconButton(
+    onClick: () -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
-
     GlassIconButton(
         onClick = {
-            onShow()
             focusManager.clearFocus()
+            onClick()
         },
-        backdrop = backdrop,
     ) {
         Image(
             painter = painterResource(Res.drawable.icon),
@@ -60,10 +55,16 @@ fun AboutDialog(
             modifier = Modifier.size(24.dp),
         )
     }
+}
 
+@Composable
+fun AboutDialog(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+) {
     GlassDialog(
         show = show,
-        backdrop = backdrop,
+        backdrop = LocalPageBackdrop.current,
         title = stringResource(Res.string.about),
         onDismissRequest = onDismissRequest,
     ) {
@@ -131,15 +132,11 @@ fun AboutDialog(
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         )
         Spacer(Modifier.height(16.dp))
-        GlassDialogButton(
+        GlassDialogTextButton(
+            text = stringResource(Res.string.close),
             modifier = Modifier.fillMaxWidth(),
             role = GlassDialogButtonRole.Normal,
             onClick = onDismissRequest,
-        ) {
-            Text(
-                text = stringResource(Res.string.close),
-                style = MiuixTheme.textStyles.button,
-            )
-        }
+        )
     }
 }

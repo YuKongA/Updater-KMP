@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -31,25 +33,37 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDropdownPopup
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.symbol.Ok
 import top.yukonga.miuix.kmp.squircle.squircleClip
-import top.yukonga.miuix.kmp.symbol.SymbolWeights
-import top.yukonga.miuix.kmp.symbol.rememberSymbolPainter
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 
 /**
- * Holds the anchored search-history dropdown that belongs to the page root.
+ * Holds the anchored search-history dropdown hosted at the page root.
  *
- * Miuix Glass dropdowns render relative to the page root instead of the small
- * LazyColumn item that owns the row, so the row publishes its bounds and open
- * state here and the page renders one [SearchHistoryPopupHost].
+ * Anchor coordinates are stored outside snapshot state so scrolling the list does not
+ * invalidate the popup host; bounds are snapshotted only when opening.
  */
 @Stable
 class SearchHistoryPopupState {
     var expanded: Boolean by mutableStateOf(false)
+        private set
+
     var anchorBounds: Rect by mutableStateOf(Rect.Zero)
+        private set
+
+    internal var anchorCoordinates: LayoutCoordinates? = null
+
+    fun open() {
+        val coordinates = anchorCoordinates?.takeIf { it.isAttached }
+        if (coordinates != null) {
+            anchorBounds = coordinates.boundsInWindow()
+        }
+        expanded = true
+    }
+
+    fun dismiss() {
+        expanded = false
+    }
 }
 
 private fun DataHelper.SearchHistoryEntry.historyTitle(): String =
@@ -113,7 +127,7 @@ private fun SearchHistoryPopupItem(
             )
         }
         Icon(
-            painter = rememberSymbolPainter(MiuixIcons.Symbol.Ok, weight = SymbolWeights.Max),
+            imageVector = AppSymbols.OkMax,
             contentDescription = null,
             modifier = Modifier
                 .padding(start = GlassPopupDefaults.ItemIconGap)
@@ -125,15 +139,11 @@ private fun SearchHistoryPopupItem(
 
 /**
  * Full-page anchor for the search-history [GlassDropdownPopup].
- *
- * Must be placed in the page root [BoxScope] so the panel is not clipped by the
- * LazyColumn item, and outside the recorded backdrop subtree to avoid sampling
- * the popup itself.
  */
 @Composable
 fun BoxScope.SearchHistoryPopupHost(
     state: SearchHistoryPopupState,
-    backdrop: Backdrop,
+    backdrop: Backdrop?,
     searchHistory: List<DataHelper.SearchHistoryEntry>,
     selectedIndex: Int,
     onSelect: (Int, DataHelper.SearchHistoryEntry) -> Unit,
@@ -141,7 +151,7 @@ fun BoxScope.SearchHistoryPopupHost(
     val hapticFeedback = LocalHapticFeedback.current
     GlassDropdownPopup(
         show = state.expanded,
-        onDismissRequest = { state.expanded = false },
+        onDismissRequest = { state.dismiss() },
         anchorBounds = state.anchorBounds,
         backdrop = backdrop,
         sizing = GlassPopupSizing(maxHeight = 280.dp),
@@ -153,7 +163,7 @@ fun BoxScope.SearchHistoryPopupHost(
                 selected = selectedIndex == index,
                 onClick = {
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
-                    state.expanded = false
+                    state.dismiss()
                     onSelect(index, entry)
                 },
             )

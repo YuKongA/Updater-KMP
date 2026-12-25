@@ -15,9 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
@@ -26,8 +25,8 @@ import androidx.compose.ui.unit.dp
 import data.DataHelper
 import data.DeviceInfoHelper
 import org.jetbrains.compose.resources.stringResource
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.BasicComponent
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -36,8 +35,8 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import ui.components.AutoCompleteTextField
 import ui.components.AutoCompletePopupState
+import ui.components.AutoCompleteTextField
 import ui.components.SearchHistoryPopupState
 import ui.components.rememberSyncedTextFieldState
 import updater.app.shared.generated.resources.Res
@@ -54,9 +53,7 @@ import updater.app.shared.generated.resources.system_version
 @Composable
 private fun SearchHistoryView(
     searchHistory: List<DataHelper.SearchHistoryEntry>,
-    searchHistorySelected: Int,
     popupState: SearchHistoryPopupState,
-    onHistorySelect: (Int, DataHelper.SearchHistoryEntry) -> Unit
 ) {
     AnimatedVisibility(
         visible = searchHistory.isNotEmpty(),
@@ -72,13 +69,13 @@ private fun SearchHistoryView(
         ) {
             BasicComponent(
                 modifier = Modifier.onGloballyPositioned { coordinates ->
-                    popupState.anchorBounds = coordinates.boundsInWindow()
+                    popupState.anchorCoordinates = coordinates
                 },
                 title = stringResource(Res.string.search_history),
                 onClick = {
                     focusManager.clearFocus()
                     hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    popupState.expanded = true
+                    popupState.open()
                 },
                 holdDownState = popupState.expanded,
                 endActions = {
@@ -104,7 +101,6 @@ fun BasicViews(
     deviceNames: List<String>,
     codeNames: List<String>,
     searchHistory: List<DataHelper.SearchHistoryEntry>,
-    searchHistorySelected: Int,
     onDeviceNameChange: (String) -> Unit,
     onCodeNameChange: (String) -> Unit,
     onAndroidVersionChange: (String) -> Unit,
@@ -112,12 +108,10 @@ fun BasicViews(
     onDeviceCarrierChange: (String) -> Unit,
     onSystemVersionChange: (String) -> Unit,
     onRustVersionChange: (String) -> Unit,
-    onSearchHistorySelectedChange: (Int) -> Unit,
-    onHistorySelect: (DataHelper.SearchHistoryEntry) -> Unit,
     onSubmit: () -> Unit,
-    backdrop: Backdrop,
     autoCompleteState: AutoCompletePopupState,
     searchHistoryState: SearchHistoryPopupState,
+    dropdownBackdrop: Backdrop?,
 ) {
     val androidVersionSelected = remember(androidVersion) {
         DeviceInfoHelper.androidVersions.indexOf(androidVersion).takeIf { it >= 0 } ?: 0
@@ -183,7 +177,8 @@ fun BasicViews(
                 onSelectedIndexChange = { index ->
                     onAndroidVersionChange(DeviceInfoHelper.androidVersions[index])
                 },
-                backdrop = backdrop,
+                backdrop = dropdownBackdrop,
+                renderInRootScaffold = false,
                 sizing = GlassPopupSizing(maxHeight = 280.dp),
                 onExpandedChange = { expanded -> if (expanded) focusManager.clearFocus() },
             )
@@ -194,7 +189,8 @@ fun BasicViews(
                 onSelectedIndexChange = { index ->
                     onDeviceRegionChange(DeviceInfoHelper.regionNames[index])
                 },
-                backdrop = backdrop,
+                backdrop = dropdownBackdrop,
+                renderInRootScaffold = false,
                 sizing = GlassPopupSizing(maxHeight = 280.dp),
                 onExpandedChange = { expanded -> if (expanded) focusManager.clearFocus() },
             )
@@ -210,7 +206,8 @@ fun BasicViews(
                     onSelectedIndexChange = { index ->
                         onDeviceCarrierChange(DeviceInfoHelper.carrierNames[index])
                     },
-                    backdrop = backdrop,
+                    backdrop = dropdownBackdrop,
+                    renderInRootScaffold = false,
                     sizing = GlassPopupSizing(maxHeight = 280.dp),
                     onExpandedChange = { expanded -> if (expanded) focusManager.clearFocus() },
                 )
@@ -238,12 +235,7 @@ fun BasicViews(
         }
         SearchHistoryView(
             searchHistory = searchHistory,
-            searchHistorySelected = searchHistorySelected,
             popupState = searchHistoryState,
-            onHistorySelect = { index, entry ->
-                onHistorySelect(entry)
-                onSearchHistorySelectedChange(index)
-            }
         )
         TextButton(
             modifier = Modifier
