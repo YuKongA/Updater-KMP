@@ -2,8 +2,9 @@
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
@@ -27,8 +29,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,8 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -46,6 +46,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import data.DataHelper
 import kotlinx.coroutines.flow.merge
 import org.jetbrains.compose.resources.getString
@@ -54,39 +55,45 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import top.yukonga.miuix.kmp.basic.DropdownEntry
 import top.yukonga.miuix.kmp.basic.DropdownItem
-import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.VerticalDivider
 import top.yukonga.miuix.kmp.basic.VerticalScrollBar
 import top.yukonga.miuix.kmp.basic.rememberScrollBarAdapter
 import top.yukonga.miuix.kmp.basic.rememberTopAppBarState
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.SearchDevice
-import top.yukonga.miuix.kmp.icon.extended.Settings
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassIconDropdownMenu
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassPopupAnchorContent
+import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.interfaces.ExperimentalScrollBarApi
-import top.yukonga.miuix.kmp.menu.OverlayIconDropdownMenu
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.TextStyles
 import top.yukonga.miuix.kmp.utils.Platform
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.platform
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 import ui.AboutDialog
+import ui.AboutIconButton
 import ui.BasicViews
 import ui.DeviceListDialog
 import ui.LoginCardView
+import ui.LoginDialog
+import ui.components.AppSymbols
+import ui.components.AutoCompletePopupHost
+import ui.components.AutoCompletePopupState
+import ui.components.LocalPageBackdrop
+import ui.components.SearchHistoryPopupHost
+import ui.components.SearchHistoryPopupState
+import ui.components.overScrollTopAppBar
+import ui.components.rememberBlurBackdrop
 import ui.infoCardItems
 import ui.xmsCardItems
 import updater.app.shared.generated.resources.Res
@@ -97,6 +104,7 @@ import updater.app.shared.generated.resources.device_list_settings
 import updater.app.shared.generated.resources.icon
 import utils.MessageUtils
 import utils.MessageUtils.Companion.Snackbar
+import utils.isWeb
 import viewmodel.DeviceListUiState
 import viewmodel.DeviceListViewModel
 import viewmodel.LoginUiState
@@ -104,7 +112,6 @@ import viewmodel.LoginViewModel
 import viewmodel.RomQueryUiState
 import viewmodel.RomQueryViewModel
 import viewmodel.UiEvent
-import top.yukonga.miuix.kmp.theme.TextStyles
 
 @Composable
 fun App(
@@ -118,9 +125,9 @@ fun App(
         isDarkTheme = isDarkTheme,
         textStyles = textStyles,
     ) {
-        val loginUi by loginViewModel.uiState.collectAsState()
-        val queryUi by romQueryViewModel.uiState.collectAsState()
-        val deviceListUi by deviceListViewModel.uiState.collectAsState()
+        val loginUi by loginViewModel.uiState.collectAsStateWithLifecycle()
+        val queryUi by romQueryViewModel.uiState.collectAsStateWithLifecycle()
+        val deviceListUi by deviceListViewModel.uiState.collectAsStateWithLifecycle()
 
         LaunchedEffect(loginViewModel, romQueryViewModel) {
             merge(loginViewModel.uiEvent, romQueryViewModel.uiEvent).collect { event ->
@@ -132,47 +139,132 @@ fun App(
 
         val scrollBehavior = MiuixScrollBehavior(rememberTopAppBarState())
         val focusManager = LocalFocusManager.current
-
-        val backdrop = rememberLayerBackdrop()
+        val pageBackdrop = rememberBlurBackdrop()
         val surfaceColor = MiuixTheme.colorScheme.surface
+
+        var showAboutDialog by rememberSaveable { mutableStateOf(false) }
+        var showDeviceSettingsDialog by rememberSaveable { mutableStateOf(false) }
+        var menuExpanded by remember { mutableStateOf(false) }
+        val menuAnchor = rememberGlassPopupAnchor()
+        val autoCompleteState = remember { AutoCompletePopupState() }
+        val searchHistoryState = remember { SearchHistoryPopupState() }
 
         val density = LocalDensity.current
         val isMobile = platform() == Platform.Android || platform() == Platform.IOS
         var containerWidth by remember { mutableStateOf(if (isMobile) 0.dp else 1280.dp) }
-        Box(
+
+        Scaffold(
             modifier = Modifier
                 .fillMaxSize()
                 .scrollEndHaptic()
                 .onSizeChanged { size ->
                     containerWidth = with(density) { size.width.toDp() }
-                }
+                },
+            containerColor = surfaceColor,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
         ) {
-            if (containerWidth < 768.dp) {
-                PortraitAppView(
-                    backdrop = backdrop,
-                    surfaceColor = surfaceColor,
-                    scrollBehavior = scrollBehavior,
-                    focusManager = focusManager,
-                    isDarkTheme = isDarkTheme,
-                    loginUi = loginUi,
-                    queryUi = queryUi,
-                    deviceListUi = deviceListUi,
-                    loginViewModel = loginViewModel,
-                    romQueryViewModel = romQueryViewModel,
-                    deviceListViewModel = deviceListViewModel,
+            CompositionLocalProvider(LocalPageBackdrop provides pageBackdrop) {
+                AboutDialog(
+                    show = showAboutDialog,
+                    onDismissRequest = { showAboutDialog = false },
                 )
-            } else {
-                LandscapeAppView(
-                    scrollBehavior = scrollBehavior,
-                    focusManager = focusManager,
-                    isDarkTheme = isDarkTheme,
-                    loginUi = loginUi,
-                    queryUi = queryUi,
-                    deviceListUi = deviceListUi,
-                    loginViewModel = loginViewModel,
-                    romQueryViewModel = romQueryViewModel,
-                    deviceListViewModel = deviceListViewModel,
+                DeviceListDialog(
+                    show = showDeviceSettingsDialog,
+                    source = deviceListUi.source,
+                    version = deviceListUi.version,
+                    updateState = deviceListUi.updateState,
+                    onSourceChange = { deviceListViewModel.setSource(it) },
+                    onRefresh = { deviceListViewModel.refresh() },
+                    onDismissRequest = { showDeviceSettingsDialog = false },
                 )
+                if (!isWeb()) {
+                    LoginDialog(
+                        show = loginUi.showLoginDialog,
+                        loginState = loginUi.loginState,
+                        accountState = loginViewModel.accountState,
+                        passwordState = loginViewModel.passwordState,
+                        ticketState = loginViewModel.ticketState,
+                        global = loginUi.isGlobal,
+                        savePassword = loginUi.savePasswordEnabled,
+                        showTicketInput = loginUi.showTicketInput,
+                        availableTwoFactorOptions = loginUi.availableTwoFactorOptions,
+                        isVerifying = loginUi.isVerifying,
+                        isVerificationRequested = loginUi.isVerificationRequested,
+                        isLoggingIn = loginUi.isLoggingIn,
+                        onEvent = { loginViewModel.onLoginEvent(it) },
+                    )
+                }
+
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .then(if (pageBackdrop != null) Modifier.layerBackdrop(pageBackdrop) else Modifier),
+                    ) {
+                        if (containerWidth < 768.dp) {
+                            PortraitAppView(
+                                scrollBehavior = scrollBehavior,
+                                focusManager = focusManager,
+                                isDarkTheme = isDarkTheme,
+                                loginUi = loginUi,
+                                queryUi = queryUi,
+                                loginViewModel = loginViewModel,
+                                romQueryViewModel = romQueryViewModel,
+                                menuExpanded = menuExpanded,
+                                menuAnchor = menuAnchor,
+                                autoCompleteState = autoCompleteState,
+                                searchHistoryState = searchHistoryState,
+                                onShowAbout = { showAboutDialog = true },
+                                onMenuExpandedChange = { menuExpanded = it },
+                            )
+                        } else {
+                            LandscapeAppView(
+                                scrollBehavior = scrollBehavior,
+                                focusManager = focusManager,
+                                isDarkTheme = isDarkTheme,
+                                loginUi = loginUi,
+                                queryUi = queryUi,
+                                loginViewModel = loginViewModel,
+                                romQueryViewModel = romQueryViewModel,
+                                menuExpanded = menuExpanded,
+                                menuAnchor = menuAnchor,
+                                autoCompleteState = autoCompleteState,
+                                searchHistoryState = searchHistoryState,
+                                onShowAbout = { showAboutDialog = true },
+                                onMenuExpandedChange = { menuExpanded = it },
+                            )
+                        }
+                    }
+
+                    MenuPopup(
+                        show = menuExpanded,
+                        anchor = menuAnchor,
+                        backdrop = pageBackdrop,
+                        searchHistory = queryUi.searchHistory,
+                        advancedOptions = queryUi.advancedOptions,
+                        onDismissRequest = { menuExpanded = false },
+                        onToggleAdvancedOptions = { romQueryViewModel.toggleAdvancedOptions() },
+                        onClearSearchHistory = { romQueryViewModel.clearSearchHistory() },
+                        onShowDeviceSettings = {
+                            deviceListViewModel.resetUpdateState()
+                            showDeviceSettingsDialog = true
+                        },
+                    )
+                    AutoCompletePopupHost(
+                        state = autoCompleteState,
+                        backdrop = pageBackdrop,
+                    )
+                    SearchHistoryPopupHost(
+                        state = searchHistoryState,
+                        backdrop = pageBackdrop,
+                        searchHistory = queryUi.searchHistory,
+                        selectedIndex = queryUi.searchHistorySelected,
+                        onSelect = { index, entry ->
+                            romQueryViewModel.loadSearchHistory(entry)
+                            romQueryViewModel.updateSearchHistorySelected(index)
+                        },
+                    )
+                }
             }
         }
         Snackbar()
@@ -180,44 +272,82 @@ fun App(
 }
 
 @Composable
-private fun MenuActions(
+private fun MenuButton(
+    expanded: Boolean,
+    anchor: GlassPopupAnchor,
+    focusManager: FocusManager,
+    onExpandedChange: (Boolean) -> Unit,
+) {
+    GlassIconButton(
+        onClick = {
+            focusManager.clearFocus()
+            onExpandedChange(!expanded)
+        },
+        modifier = Modifier.glassPopupAnchor(
+            anchor = anchor,
+            cornerRadius = GlassTopAppBarDefaults.ButtonSize / 2,
+        ),
+    ) {
+        Icon(
+            imageVector = AppSymbols.Settings,
+            tint = MiuixTheme.colorScheme.onSurface,
+            contentDescription = "Menu",
+            modifier = Modifier
+                .size(28.dp)
+                .glassPopupAnchorContent(anchor),
+        )
+    }
+}
+
+@Composable
+private fun BoxScope.MenuPopup(
+    show: Boolean,
+    anchor: GlassPopupAnchor,
+    backdrop: Backdrop?,
     searchHistory: List<DataHelper.SearchHistoryEntry>,
     advancedOptions: Boolean,
-    focusManager: FocusManager,
+    onDismissRequest: () -> Unit,
     onToggleAdvancedOptions: () -> Unit,
     onClearSearchHistory: () -> Unit,
-    onShowDeviceSettings: () -> Unit
+    onShowDeviceSettings: () -> Unit,
 ) {
     val entry = DropdownEntry(
         items = listOfNotNull(
             DropdownItem(
                 text = stringResource(Res.string.advanced_options),
                 selected = advancedOptions,
-                onClick = onToggleAdvancedOptions
+                onClick = onToggleAdvancedOptions,
             ),
             DropdownItem(
                 text = stringResource(Res.string.device_list_settings),
-                onClick = onShowDeviceSettings
+                onClick = onShowDeviceSettings,
             ),
             if (searchHistory.isNotEmpty()) {
                 DropdownItem(
                     text = stringResource(Res.string.clear_search_history),
-                    onClick = onClearSearchHistory
+                    onClick = onClearSearchHistory,
                 )
-            } else null
+            } else {
+                null
+            },
         )
     )
-    OverlayIconDropdownMenu(
-        entry = entry,
-        modifier = Modifier.size(40.dp),
-        onExpandedChange = { expanded -> if (expanded) focusManager.clearFocus() }
-    ) {
-        Icon(
-            imageVector = MiuixIcons.Settings,
-            tint = MiuixTheme.colorScheme.onBackground,
-            contentDescription = "Menu"
-        )
-    }
+    GlassIconDropdownMenu(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchor = anchor,
+        anchorContent = {
+            Icon(
+                imageVector = AppSymbols.Settings,
+                tint = MiuixTheme.colorScheme.onSurface,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+            )
+        },
+        entries = listOf(entry),
+        backdrop = backdrop,
+        collapseOnSelection = true,
+    )
 }
 
 @Composable
@@ -225,17 +355,17 @@ private fun FillFormCurrentDeviceAction(
     focusManager: FocusManager,
     onReadCurrentDevice: () -> Unit,
 ) {
-    IconButton(
-        modifier = Modifier.size(40.dp),
+    GlassIconButton(
         onClick = {
             focusManager.clearFocus()
             onReadCurrentDevice()
-        }
+        },
     ) {
         Icon(
-            imageVector = MiuixIcons.SearchDevice,
-            tint = MiuixTheme.colorScheme.onBackground,
-            contentDescription = "Fill from current device"
+            imageVector = AppSymbols.SearchDevice,
+            tint = MiuixTheme.colorScheme.onSurface,
+            contentDescription = "Fill from current device",
+            modifier = Modifier.size(28.dp),
         )
     }
 }
@@ -248,17 +378,16 @@ private fun LazyListScope.loginCardItem(
     LoginCardView(
         loginUi = loginUi,
         isDarkTheme = isDarkTheme,
-        accountState = loginViewModel.accountState,
-        passwordState = loginViewModel.passwordState,
-        ticketState = loginViewModel.ticketState,
         onShowLoginDialog = { loginViewModel.showLoginDialog() },
-        onLoginEvent = { loginViewModel.onLoginEvent(it) }
     )
 }
 
 private fun LazyListScope.basicViewsItem(
     queryUi: RomQueryUiState,
     romQueryViewModel: RomQueryViewModel,
+    autoCompleteState: AutoCompletePopupState,
+    searchHistoryState: SearchHistoryPopupState,
+    dropdownBackdrop: Backdrop?,
 ) = item(key = "basicViews") {
     BasicViews(
         deviceName = queryUi.deviceName,
@@ -272,7 +401,6 @@ private fun LazyListScope.basicViewsItem(
         deviceNames = queryUi.deviceNames,
         codeNames = queryUi.codeNames,
         searchHistory = queryUi.searchHistory,
-        searchHistorySelected = queryUi.searchHistorySelected,
         onDeviceNameChange = { romQueryViewModel.updateDeviceName(it) },
         onCodeNameChange = { romQueryViewModel.updateCodeName(it) },
         onAndroidVersionChange = { romQueryViewModel.updateAndroidVersion(it) },
@@ -280,9 +408,10 @@ private fun LazyListScope.basicViewsItem(
         onDeviceCarrierChange = { romQueryViewModel.updateDeviceCarrier(it) },
         onSystemVersionChange = { romQueryViewModel.updateSystemVersion(it) },
         onRustVersionChange = { romQueryViewModel.updateRustVersion(it) },
-        onSearchHistorySelectedChange = { romQueryViewModel.updateSearchHistorySelected(it) },
-        onHistorySelect = { romQueryViewModel.loadSearchHistory(it) },
-        onSubmit = { romQueryViewModel.fetchRomInfo() }
+        onSubmit = { romQueryViewModel.fetchRomInfo() },
+        autoCompleteState = autoCompleteState,
+        searchHistoryState = searchHistoryState,
+        dropdownBackdrop = dropdownBackdrop,
     )
 }
 
@@ -329,105 +458,86 @@ private fun LazyListScope.bottomInsetSpacerItem() = item(key = "bottomSpacer") {
     Spacer(
         Modifier.height(
             WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() +
-                    WindowInsets.captionBar.asPaddingValues().calculateBottomPadding()
+                WindowInsets.captionBar.asPaddingValues().calculateBottomPadding()
         )
     )
 }
 
 @Composable
 private fun PortraitAppView(
-    backdrop: LayerBackdrop,
-    surfaceColor: Color,
     scrollBehavior: ScrollBehavior,
     focusManager: FocusManager,
     isDarkTheme: Boolean,
     loginUi: LoginUiState,
     queryUi: RomQueryUiState,
-    deviceListUi: DeviceListUiState,
     loginViewModel: LoginViewModel,
     romQueryViewModel: RomQueryViewModel,
-    deviceListViewModel: DeviceListViewModel,
+    menuExpanded: Boolean,
+    menuAnchor: GlassPopupAnchor,
+    autoCompleteState: AutoCompletePopupState,
+    searchHistoryState: SearchHistoryPopupState,
+    onShowAbout: () -> Unit,
+    onMenuExpandedChange: (Boolean) -> Unit,
 ) {
-    val blurSupported = isRuntimeShaderSupported()
-    var showAboutDialog by rememberSaveable { mutableStateOf(false) }
-    var showDeviceSettingsDialog by rememberSaveable { mutableStateOf(false) }
+    val topBarBackdrop = rememberBlurBackdrop()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                color = if (blurSupported) Color.Transparent else MiuixTheme.colorScheme.surface,
+            GlassTopAppBar(
                 title = stringResource(Res.string.app_name),
+                backdrop = topBarBackdrop,
                 scrollBehavior = scrollBehavior,
+                expandable = true,
+                progressiveBlur = topBarBackdrop != null,
                 navigationIcon = {
-                    AboutDialog(
-                        show = showAboutDialog,
-                        onShow = { showAboutDialog = true },
-                        onDismissRequest = { showAboutDialog = false }
-                    )
+                    AboutIconButton(onClick = onShowAbout)
                 },
                 actions = {
-                    if (queryUi.currentDeviceInfo != null) {
-                        FillFormCurrentDeviceAction(
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (queryUi.currentDeviceInfo != null) {
+                            FillFormCurrentDeviceAction(
+                                focusManager = focusManager,
+                                onReadCurrentDevice = { romQueryViewModel.fillWithCurrent() },
+                            )
+                        }
+                        MenuButton(
+                            expanded = menuExpanded,
+                            anchor = menuAnchor,
                             focusManager = focusManager,
-                            onReadCurrentDevice = { romQueryViewModel.fillWithCurrent() }
+                            onExpandedChange = onMenuExpandedChange,
                         )
                     }
-                    MenuActions(
-                        searchHistory = queryUi.searchHistory,
-                        advancedOptions = queryUi.advancedOptions,
-                        focusManager = focusManager,
-                        onToggleAdvancedOptions = { romQueryViewModel.toggleAdvancedOptions() },
-                        onClearSearchHistory = { romQueryViewModel.clearSearchHistory() },
-                        onShowDeviceSettings = {
-                            deviceListViewModel.resetUpdateState()
-                            showDeviceSettingsDialog = true
-                        }
-                    )
-                    DeviceListDialog(
-                        show = showDeviceSettingsDialog,
-                        source = deviceListUi.source,
-                        version = deviceListUi.version,
-                        updateState = deviceListUi.updateState,
-                        onSourceChange = { deviceListViewModel.setSource(it) },
-                        onRefresh = { deviceListViewModel.refresh() },
-                        onDismissRequest = { showDeviceSettingsDialog = false }
-                    )
                 },
-                modifier = if (blurSupported) {
-                    Modifier.textureBlur(
-                        backdrop = backdrop,
-                        shape = RectangleShape,
-                        colors = BlurColors(
-                            blendColors = listOf(BlendColorEntry(color = surfaceColor.copy(0.8f)))
-                        ),
-                        noiseCoefficient = 0f
-                    )
-                } else {
-                    Modifier
-                }
             )
-        }
+        },
     ) { paddingValues ->
-        LazyColumn(
+        Box(
             modifier = Modifier
-                .fillMaxHeight()
-                .then(if (blurSupported) Modifier.layerBackdrop(backdrop) else Modifier)
-                .overScrollVertical()
-                .nestedScroll(scrollBehavior.nestedScrollConnection)
-                .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
-                .imePadding(),
-            contentPadding = paddingValues,
-            overscrollEffect = null
+                .fillMaxSize()
+                .then(if (topBarBackdrop != null) Modifier.layerBackdrop(topBarBackdrop) else Modifier),
         ) {
-            loginCardItem(loginUi, isDarkTheme, loginViewModel)
-            basicViewsItem(queryUi, romQueryViewModel)
-            resultCardItems(
-                queryUi = queryUi,
-                romQueryViewModel = romQueryViewModel,
-                outerHorizontalPadding = 12.dp,
-            )
-            bottomInsetSpacerItem()
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .overScrollTopAppBar(scrollBehavior)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                    .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                    .imePadding(),
+                contentPadding = paddingValues,
+                overscrollEffect = null,
+            ) {
+                loginCardItem(loginUi, isDarkTheme, loginViewModel)
+                basicViewsItem(queryUi, romQueryViewModel, autoCompleteState, searchHistoryState, topBarBackdrop)
+                resultCardItems(
+                    queryUi = queryUi,
+                    romQueryViewModel = romQueryViewModel,
+                    outerHorizontalPadding = 12.dp,
+                )
+                bottomInsetSpacerItem()
+            }
         }
     }
 }
@@ -439,84 +549,86 @@ private fun LandscapeAppView(
     isDarkTheme: Boolean,
     loginUi: LoginUiState,
     queryUi: RomQueryUiState,
-    deviceListUi: DeviceListUiState,
     loginViewModel: LoginViewModel,
     romQueryViewModel: RomQueryViewModel,
-    deviceListViewModel: DeviceListViewModel,
+    menuExpanded: Boolean,
+    menuAnchor: GlassPopupAnchor,
+    autoCompleteState: AutoCompletePopupState,
+    searchHistoryState: SearchHistoryPopupState,
+    onShowAbout: () -> Unit,
+    onMenuExpandedChange: (Boolean) -> Unit,
 ) {
-    var showAboutDialog by rememberSaveable { mutableStateOf(false) }
-    var showDeviceSettingsDialog by rememberSaveable { mutableStateOf(false) }
+    val topBarBackdrop = rememberBlurBackdrop()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        popupHost = {},
     ) { scaffoldPaddingValues ->
-        DeviceListDialog(
-            show = showDeviceSettingsDialog,
-            source = deviceListUi.source,
-            version = deviceListUi.version,
-            updateState = deviceListUi.updateState,
-            onSourceChange = { deviceListViewModel.setSource(it) },
-            onRefresh = { deviceListViewModel.refresh() },
-            onDismissRequest = { showDeviceSettingsDialog = false }
-        )
         Row(
             modifier = Modifier
                 .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
                 .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Start))
         ) {
-            Column(
+            Scaffold(
                 modifier = Modifier
                     .weight(0.42f)
-                    .fillMaxHeight()
-            ) {
-                SmallTopAppBar(
-                    title = stringResource(Res.string.app_name),
-                    scrollBehavior = scrollBehavior,
-                    navigationIcon = {
-                        AboutDialog(
-                            show = showAboutDialog,
-                            onShow = { showAboutDialog = true },
-                            onDismissRequest = { showAboutDialog = false }
-                        )
-                    },
-                    actions = {
-                        if (queryUi.currentDeviceInfo != null) {
-                            FillFormCurrentDeviceAction(
-                                focusManager = focusManager,
-                                onReadCurrentDevice = { romQueryViewModel.fillWithCurrent() }
-                            )
-                        }
-                        MenuActions(
-                            searchHistory = queryUi.searchHistory,
-                            advancedOptions = queryUi.advancedOptions,
-                            focusManager = focusManager,
-                            onToggleAdvancedOptions = { romQueryViewModel.toggleAdvancedOptions() },
-                            onClearSearchHistory = { romQueryViewModel.clearSearchHistory() },
-                            onShowDeviceSettings = {
-                                deviceListViewModel.resetUpdateState()
-                                showDeviceSettingsDialog = true
+                    .fillMaxHeight(),
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                topBar = {
+                    GlassTopAppBar(
+                        title = stringResource(Res.string.app_name),
+                        modifier = Modifier.fillMaxWidth(),
+                        backdrop = topBarBackdrop,
+                        scrollBehavior = scrollBehavior,
+                        expandable = false,
+                        progressiveBlur = topBarBackdrop != null,
+                        defaultWindowInsetsPadding = false,
+                        navigationIcon = {
+                            AboutIconButton(onClick = onShowAbout)
+                        },
+                        actions = {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (queryUi.currentDeviceInfo != null) {
+                                    FillFormCurrentDeviceAction(
+                                        focusManager = focusManager,
+                                        onReadCurrentDevice = { romQueryViewModel.fillWithCurrent() },
+                                    )
+                                }
+                                MenuButton(
+                                    expanded = menuExpanded,
+                                    anchor = menuAnchor,
+                                    focusManager = focusManager,
+                                    onExpandedChange = onMenuExpandedChange,
+                                )
                             }
-                        )
-                    },
-                    defaultWindowInsetsPadding = false,
+                        },
+                    )
+                },
+            ) { leftPadding ->
+                Box(
                     modifier = Modifier
-                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Start))
-                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Start))
-                )
-                HorizontalDivider(
-                    thickness = 1.dp
-                )
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .overScrollVertical()
-                        .nestedScroll(scrollBehavior.nestedScrollConnection)
-                        .imePadding(),
-                    overscrollEffect = null
+                        .fillMaxSize()
+                        .then(if (topBarBackdrop != null) Modifier.layerBackdrop(topBarBackdrop) else Modifier),
                 ) {
-                    loginCardItem(loginUi, isDarkTheme, loginViewModel)
-                    basicViewsItem(queryUi, romQueryViewModel)
-                    bottomInsetSpacerItem()
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .overScrollTopAppBar(scrollBehavior)
+                            .nestedScroll(scrollBehavior.nestedScrollConnection)
+                            .imePadding(),
+                        contentPadding = leftPadding,
+                        overscrollEffect = null,
+                    ) {
+                        loginCardItem(loginUi, isDarkTheme, loginViewModel)
+                        basicViewsItem(
+                            queryUi,
+                            romQueryViewModel,
+                            autoCompleteState,
+                            searchHistoryState,
+                            topBarBackdrop,
+                        )
+                        bottomInsetSpacerItem()
+                    }
                 }
             }
             VerticalDivider(

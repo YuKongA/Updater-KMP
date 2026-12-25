@@ -43,6 +43,7 @@
     <string name="password">Senha</string>
     <string name="save_password">Salvar senha</string>
     <string name="cancel">Cancelar</string>
+    <string name="close">Fechar</string>
     <string name="logging_in">Entrando…</string>
     <string name="logged_in">Logado</string>
     <string name="login_error">Falha na verificação de login!</string>

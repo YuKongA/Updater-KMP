@@ -62,10 +62,7 @@ import platform.downloadToLocal
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Download
+import ui.components.AppSymbols
 import top.yukonga.miuix.kmp.squircle.squircleBackground
 import top.yukonga.miuix.kmp.theme.LocalContentColor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -425,7 +422,7 @@ private fun ChangelogHeader(
             }
         ) {
             Icon(
-                imageVector = MiuixIcons.Copy,
+                imageVector = AppSymbols.Copy,
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurface
             )
@@ -514,7 +511,7 @@ private fun XmsAppRow(
                     }
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Copy,
+                        imageVector = AppSymbols.Copy,
                         contentDescription = "Copy",
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
@@ -527,14 +524,14 @@ private fun XmsAppRow(
                     }
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Download,
+                        imageVector = AppSymbols.Download,
                         contentDescription = "Download",
                         tint = MiuixTheme.colorScheme.onSurface,
                     )
                 }
             }
             Icon(
-                imageVector = MiuixIcons.Basic.ArrowRight,
+                imageVector = AppSymbols.ChevronForward,
                 contentDescription = null,
                 tint = MiuixTheme.colorScheme.onSurfaceVariantActions,
                 modifier = Modifier
@@ -661,7 +658,7 @@ fun DownloadInfoView(
                     }
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Copy,
+                        imageVector = AppSymbols.Copy,
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onSurface
                     )
@@ -674,7 +671,7 @@ fun DownloadInfoView(
                     }
                 ) {
                     Icon(
-                        imageVector = MiuixIcons.Download,
+                        imageVector = AppSymbols.Download,
                         contentDescription = null,
                         tint = MiuixTheme.colorScheme.onSurface
                     )

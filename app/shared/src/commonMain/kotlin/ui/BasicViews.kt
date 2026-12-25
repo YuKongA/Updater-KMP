@@ -5,31 +5,40 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import data.DataHelper
 import data.DeviceInfoHelper
 import org.jetbrains.compose.resources.stringResource
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.DropdownItem
+import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.OverlaySpinnerPreference
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import ui.components.AutoCompletePopupState
 import ui.components.AutoCompleteTextField
+import ui.components.SearchHistoryPopupState
+import ui.components.rememberSyncedTextFieldState
 import updater.app.shared.generated.resources.Res
 import updater.app.shared.generated.resources.android_version
 import updater.app.shared.generated.resources.carrier_code
@@ -44,8 +53,7 @@ import updater.app.shared.generated.resources.system_version
 @Composable
 private fun SearchHistoryView(
     searchHistory: List<DataHelper.SearchHistoryEntry>,
-    searchHistorySelected: Int,
-    onHistorySelect: (Int, DataHelper.SearchHistoryEntry) -> Unit
+    popupState: SearchHistoryPopupState,
 ) {
     AnimatedVisibility(
         visible = searchHistory.isNotEmpty(),
@@ -53,30 +61,28 @@ private fun SearchHistoryView(
         exit = fadeOut() + shrinkVertically()
     ) {
         val focusManager = LocalFocusManager.current
-        val spinnerOptions = searchHistory.map { entry ->
-            DropdownItem(
-                icon = null,
-                title = "${entry.deviceName.ifEmpty { "Unknown" }} (${entry.codeName})",
-                summary = "${entry.deviceRegion}-${entry.deviceCarrier}-${entry.androidVersion}-${entry.systemVersion}",
-            )
-        }
+        val hapticFeedback = LocalHapticFeedback.current
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
                 .padding(top = 12.dp)
         ) {
-            OverlaySpinnerPreference(
-                title = stringResource(Res.string.search_history),
-                items = spinnerOptions,
-                selectedIndex = searchHistorySelected,
-                showValue = false,
-                onSelectedIndexChange = { index ->
-                    onHistorySelect(index, searchHistory[index])
+            BasicComponent(
+                modifier = Modifier.onGloballyPositioned { coordinates ->
+                    popupState.anchorCoordinates = coordinates
                 },
-                maxHeight = 280.dp,
-                modifier = Modifier.clickable {
+                title = stringResource(Res.string.search_history),
+                onClick = {
                     focusManager.clearFocus()
-                }
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.ContextClick)
+                    popupState.open()
+                },
+                holdDownState = popupState.expanded,
+                endActions = {
+                    DropdownArrowEndAction(
+                        actionColor = MiuixTheme.colorScheme.onSurfaceVariantActions,
+                    )
+                },
             )
         }
     }
@@ -95,7 +101,6 @@ fun BasicViews(
     deviceNames: List<String>,
     codeNames: List<String>,
     searchHistory: List<DataHelper.SearchHistoryEntry>,
-    searchHistorySelected: Int,
     onDeviceNameChange: (String) -> Unit,
     onCodeNameChange: (String) -> Unit,
     onAndroidVersionChange: (String) -> Unit,
@@ -103,9 +108,10 @@ fun BasicViews(
     onDeviceCarrierChange: (String) -> Unit,
     onSystemVersionChange: (String) -> Unit,
     onRustVersionChange: (String) -> Unit,
-    onSearchHistorySelectedChange: (Int) -> Unit,
-    onHistorySelect: (DataHelper.SearchHistoryEntry) -> Unit,
-    onSubmit: () -> Unit
+    onSubmit: () -> Unit,
+    autoCompleteState: AutoCompletePopupState,
+    searchHistoryState: SearchHistoryPopupState,
+    dropdownBackdrop: Backdrop?,
 ) {
     val androidVersionSelected = remember(androidVersion) {
         DeviceInfoHelper.androidVersions.indexOf(androidVersion).takeIf { it >= 0 } ?: 0
@@ -118,6 +124,8 @@ fun BasicViews(
     }
 
     val focusManager = LocalFocusManager.current
+    val systemVersionState = rememberSyncedTextFieldState(systemVersion, onSystemVersionChange)
+    val rustVersionState = rememberSyncedTextFieldState(rustVersion, onRustVersionChange)
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -127,7 +135,8 @@ fun BasicViews(
             text = deviceName,
             items = deviceNames,
             onValueChange = onDeviceNameChange,
-            label = stringResource(Res.string.device_name)
+            label = stringResource(Res.string.device_name),
+            popupState = autoCompleteState,
         )
         AnimatedVisibility(
             visible = advancedOptions,
@@ -138,69 +147,69 @@ fun BasicViews(
                 text = codeName,
                 items = codeNames,
                 onValueChange = onCodeNameChange,
-                label = stringResource(Res.string.code_name)
+                label = stringResource(Res.string.code_name),
+                popupState = autoCompleteState,
             )
         }
         TextField(
+            state = systemVersionState,
             insideMargin = DpSize(16.dp, 20.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 12.dp)
                 .padding(bottom = 12.dp),
-            value = systemVersion,
-            onValueChange = onSystemVersionChange,
             label = stringResource(Res.string.system_version),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = {
+            onKeyboardAction = KeyboardActionHandler {
                 focusManager.clearFocus()
                 onSubmit()
-            })
+            }
         )
         Card(
             modifier = Modifier
                 .padding(horizontal = 12.dp)
         ) {
-            OverlayDropdownPreference(
+            GlassDropdownPreference(
                 title = stringResource(Res.string.android_version),
                 items = DeviceInfoHelper.androidVersions,
                 selectedIndex = androidVersionSelected,
                 onSelectedIndexChange = { index ->
                     onAndroidVersionChange(DeviceInfoHelper.androidVersions[index])
                 },
-                maxHeight = 280.dp,
-                modifier = Modifier.clickable {
-                    focusManager.clearFocus()
-                }
+                backdrop = dropdownBackdrop,
+                renderInRootScaffold = false,
+                sizing = GlassPopupSizing(maxHeight = 280.dp),
+                onExpandedChange = { expanded -> if (expanded) focusManager.clearFocus() },
             )
-            OverlayDropdownPreference(
+            GlassDropdownPreference(
                 title = stringResource(Res.string.region_code),
                 items = DeviceInfoHelper.regionNames,
                 selectedIndex = regionSelected,
                 onSelectedIndexChange = { index ->
                     onDeviceRegionChange(DeviceInfoHelper.regionNames[index])
                 },
-                maxHeight = 280.dp,
-                modifier = Modifier.clickable {
-                    focusManager.clearFocus()
-                }
+                backdrop = dropdownBackdrop,
+                renderInRootScaffold = false,
+                sizing = GlassPopupSizing(maxHeight = 280.dp),
+                onExpandedChange = { expanded -> if (expanded) focusManager.clearFocus() },
             )
             AnimatedVisibility(
                 visible = advancedOptions,
                 enter = fadeIn() + expandVertically(),
                 exit = fadeOut() + shrinkVertically()
             ) {
-                OverlayDropdownPreference(
+                GlassDropdownPreference(
                     title = stringResource(Res.string.carrier_code),
                     items = DeviceInfoHelper.carrierNames,
                     selectedIndex = carrierSelected,
                     onSelectedIndexChange = { index ->
                         onDeviceCarrierChange(DeviceInfoHelper.carrierNames[index])
                     },
-                    maxHeight = 280.dp,
-                    modifier = Modifier.clickable {
-                        focusManager.clearFocus()
-                    }
+                    backdrop = dropdownBackdrop,
+                    renderInRootScaffold = false,
+                    sizing = GlassPopupSizing(maxHeight = 280.dp),
+                    onExpandedChange = { expanded -> if (expanded) focusManager.clearFocus() },
                 )
             }
         }
@@ -210,28 +219,23 @@ fun BasicViews(
             exit = fadeOut() + shrinkVertically()
         ) {
             TextField(
+                state = rustVersionState,
                 insideMargin = DpSize(16.dp, 20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
                     .padding(top = 12.dp),
-                value = rustVersion,
-                onValueChange = onRustVersionChange,
                 label = stringResource(Res.string.rust_runtime),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = {
+                onKeyboardAction = KeyboardActionHandler {
                     focusManager.clearFocus()
-                })
+                }
             )
         }
         SearchHistoryView(
             searchHistory = searchHistory,
-            searchHistorySelected = searchHistorySelected,
-            onHistorySelect = { index, entry ->
-                onHistorySelect(entry)
-                onSearchHistorySelectedChange(index)
-            }
+            popupState = searchHistoryState,
         )
         TextButton(
             modifier = Modifier

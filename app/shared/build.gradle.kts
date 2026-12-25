@@ -43,9 +43,10 @@ kotlin {
             // Added
             api(libs.miuix.ui)
             implementation(libs.image.loader)
-            implementation(libs.miuix.icons)
+            implementation(libs.miuix.icons.symbol)
             implementation(libs.miuix.blur)
             implementation(libs.miuix.preference)
+            implementation(libs.miuix.glass)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
