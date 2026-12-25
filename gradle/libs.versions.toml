@@ -12,7 +12,7 @@ kotlinx-coroutines = "1.11.0"
 kotlinx-browser = "0.6.1"
 kotlinx-serialization-json = "1.13.0"
 ktor-client = "3.6.2"
-miuix = "0.9.4"
+miuix = "0.9.5-rc06"
 mordant = "3.1.1"
 okio = "3.18.2"
 terser-webpack-plugin = "5.6.1"
@@ -48,8 +48,9 @@ miuix-ui = { module = "top.yukonga.miuix.kmp:miuix-ui", version.ref = "miuix" }
 mordant = { module = "com.github.ajalt.mordant:mordant", version.ref = "mordant" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 miuix-preference = { module = "top.yukonga.miuix.kmp:miuix-preference", version.ref = "miuix" }
-miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons", version.ref = "miuix" }
+miuix-icons-symbol = { module = "top.yukonga.miuix.kmp:miuix-icons-symbol", version.ref = "miuix" }
 miuix-blur = { module = "top.yukonga.miuix.kmp:miuix-blur", version.ref = "miuix" }
+miuix-glass = { module = "top.yukonga.miuix.kmp:miuix-glass", version.ref = "miuix" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "android-gradle-plugin" }

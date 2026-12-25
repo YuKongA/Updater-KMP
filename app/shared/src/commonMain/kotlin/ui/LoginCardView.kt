@@ -20,9 +20,11 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Info
-import top.yukonga.miuix.kmp.icon.extended.Ok
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.Ok
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import updater.app.shared.generated.resources.Res
 import updater.app.shared.generated.resources.logged_in
@@ -44,6 +46,7 @@ fun LoginCardView(
     ticketState: TextFieldState,
     onShowLoginDialog: () -> Unit,
     onLoginEvent: (LoginEvent) -> Unit,
+    backdrop: Backdrop,
 ) {
     val loginState = loginUi.loginState
     val isLoggedIn = loginState is LoginState.LoggedIn
@@ -57,7 +60,11 @@ fun LoginCardView(
         is LoginState.NotLoggedIn -> stringResource(Res.string.login_desc)
         is LoginState.Expired -> stringResource(Res.string.login_expired_desc)
     }
-    val icon = if (isLoggedIn) MiuixIcons.Ok else MiuixIcons.Info
+    val icon = if (isLoggedIn) {
+        MiuixIcons.Symbol.Ok.toImageVector()
+    } else {
+        MiuixIcons.Symbol.Info.toImageVector()
+    }
     val color = when {
         isDarkTheme && isLoggedIn -> Color(0xFF1A3825)
         isDarkTheme && !isLoggedIn -> Color(0xFF310808)
@@ -109,6 +116,7 @@ fun LoginCardView(
                     isLoggingIn = loginUi.isLoggingIn,
                     onShowDialog = onShowLoginDialog,
                     onEvent = onLoginEvent,
+                    backdrop = backdrop,
                 )
             }
         }
