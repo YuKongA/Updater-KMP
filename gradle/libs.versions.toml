@@ -14,7 +14,7 @@ kotlinx-serialization-json = "1.13.0"
 ktor-client = "3.6.3"
 miuix = "0.9.5-rc06"
 mordant = "3.1.1"
-okio = "3.18.2"
+okio = "3.19.0"
 terser-webpack-plugin = "5.6.1"
 
 [libraries]
